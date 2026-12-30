@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "attendance-report/api/*.js", "use": "@vercel/node", "config": { "maxDuration": 60 } },
+    { "src": "attendance-report/*.html", "use": "@vercel/static" },
+    { "src": "attendance-report/config.js", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/([^/.]+)/?", "dest": "/attendance-report/api/$1.js" },
+    { "src": "/", "dest": "/attendance-report/index.html" },
+    { "src": "/([^/]+\\.html|config\\.js)", "dest": "/attendance-report/$1" }
+  ],
+  "crons": [
+    { "path": "/api/cron", "schedule": "0 20 * * *" }
+  ]
+}
