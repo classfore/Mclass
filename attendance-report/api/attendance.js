@@ -30,7 +30,7 @@
 import { select, insert, patch, remove, dbConfigured, DbInputError } from "../lib/db.js";
 import { kstNow, toMinutes, addMinutes } from "../lib/time.js";
 import { sendAlimtalk, TPL } from "../lib/solapi.js";
-import { tocByBook, advanceProgress, normUnit, linkStatus, tasksForProgress, lastAttendedProgress } from "../lib/progress.js";
+import { tocByBook, advanceProgress, normUnit, linkStatus, tasksForProgress, lastAttendedProgress, syncAutoTasks, syncAutoTasksSafe } from "../lib/progress.js";
 import { isFail, retestQueueValue, needsRetest, retestHint, RETEST_PASS } from "../lib/retest.js";
 
 const GRACE = 10;       // 지각 유예(분)
@@ -157,6 +157,10 @@ async function ensureTodayRow(studentId, date) {
     progress: advanceProgress(prev, bk, toc),
     books: bk, // 그날 교재 스냅샷 (교재 전환 감지용)
   });
+  // 행이 새로 생길 때(키오스크 등원 등) 그 진도의 자동 과제도 같이 깝니다.
+  if (date <= kstNow().date) {
+    await syncAutoTasksSafe({ id: studentId, books: bk }, date, created[0].progress, toc);
+  }
   return created[0];
 }
 
@@ -171,19 +175,6 @@ function lateness(scheduled, actual) {
   const a = toMinutes(actual);
   if (s === null || a === null) return "정시"; // 예정시간 없으면 정시 처리
   return a > s + GRACE ? "지각" : "정시";
-}
-
-// 그날 진도에 맞는 **자동 과제**를 다시 깝니다.
-//   · auto=true (진도에서 나온 것) 만 지우고 새로 만듭니다.
-//   · 선생님이 손으로 낸 과제(auto=false)는 **절대 건드리지 않습니다.**
-//   · 유닛에 과제를 안 적어둔 교재는 아무것도 안 생깁니다 (기존 설치와 동일).
-async function syncAutoTasks(student, date, progress, toc) {
-  const rows = tasksForProgress({
-    progress, books: student.books, toc, student_id: student.id, date,
-  });
-  await remove("tasks", `student_id=eq.${student.id}&date=eq.${date}&auto=is.true`);
-  if (rows.length) await insert("tasks", rows);
-  return rows.length;
 }
 
 export default async function handler(req, res) {

@@ -4,6 +4,10 @@
 학생DB·교재DB는 2차 세미나(앱스크립트) 학생 배포 템플릿 구조를 따릅니다. 수강생이 Claude에게 말로 시켜서 고칩니다.
 (정적 HTML은 리포지토리 루트에 있고 Vercel Root Directory = attendance-report 입니다. `public/` 아님.)
 
+## ⚠️ 이 저장소(Mclass)에서 뺀 화면
+- 데일리 리포트(`daily.html`)·월말평가서(`report.html`, `parent.html`)는 **화면을 제거**했습니다. 아래 설명에 남아 있어도 없는 화면입니다.
+- `api/report.js`·`lib/claude.js` 와 `daily_records` 표는 남아 있습니다. `daily_records` 는 출결·진도·학생앱이 함께 쓰니 지우지 말 것.
+
 ## 이 앱이 하는 일 (핵심 3기능)
 - **데일리 리포트** `daily.html` — 오늘 등원을 판단해 다음 진도를 적용한 리포트를 생성 → 진도·태도·과제·단어테스트 작성(자동 저장) → 📨 학부모 카톡 발송
 - **출석 현황판** `board.html` — 등원·곧 하원·하원·미등원 실시간, 하원 처리(카톡 X), 미등원 알림톡(수동)

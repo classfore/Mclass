@@ -86,7 +86,6 @@
       <div class="stats" id="stats"></div>
       <div id="board"></div>
       <div class="links" style="margin-top:12px">
-        <a id="toDaily" href="/daily.html">📝 데일리 리포트 작성 →</a>
         <a href="/board.html">🖥 전체 현황판 →</a>
       </div>
     </div>
@@ -119,7 +118,7 @@
          예전에는 '오늘' 밖에 못 봐서 이력을 볼 데가 없었습니다. -->
     <div class="card">
       <h2>학생별 과제 이력</h2>
-      <div class="hint">기간을 정해 한 학생의 과제를 모아 봅니다. 상담·월말평가서 쓸 때 보세요.</div>
+      <div class="hint">기간을 정해 한 학생의 과제를 모아 봅니다. 상담할 때 보세요.</div>
       <div class="row" style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <select id="hStudent" style="min-width:120px"></select>
         <input type="date" id="hFrom">
@@ -178,8 +177,6 @@
   }
 
   async function load() {
-    $('toDaily').href = '/daily.html?date=' + encodeURIComponent(date())
-      + (teacher() ? '&teacher=' + encodeURIComponent(teacher()) : '');
     try {
       var b = await get('action=board&' + q());
       state.board = b.students;
@@ -254,7 +251,7 @@
       });
     });
     var keys = Object.keys(byS);
-    if (!keys.length) { toast('오늘 진도가 아직 없어요. 데일리 리포트에서 진도를 먼저 확인해주세요.'); return; }
+    if (!keys.length) { toast('오늘 진도가 아직 없어요. 과제를 직접 적어주세요.'); return; }
     $('items').innerHTML = '';
     // ★ 유닛마다 **한 줄씩** 만듭니다.
     //   예전에는 반 전체 유닛을 이어붙여서 「문법 6과. 과거시제, Unit 8. 비교급, Unit 6. 분사 복습」

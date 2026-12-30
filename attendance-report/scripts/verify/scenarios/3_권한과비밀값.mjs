@@ -53,7 +53,7 @@ const A=ss.find(x=>x.name==="김민준"), C=ss.find(x=>x.name==="강서준");
 }
 시작("3-6. 비밀값이 화면으로 새지 않는다");
 {
-  for (const p of ["/","/daily.html","/student.html","/parent.html","/teacher.html","/report.html","/books.html","/board.html"]) {
+  for (const p of ["/","/student.html","/teacher.html","/books.html","/board.html"]) {
     const html=await (await fetch(B+p)).text();
     ck(`${p} 에 service_role 키가 없다`, !/service_role|eyJhbGciOiJIUzI1NiIs/.test(html), null);
     ck(`${p} 에 ANTHROPIC 키가 없다`, !/sk-ant-/.test(html), null);

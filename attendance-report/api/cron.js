@@ -5,7 +5,7 @@
 
 import { select, insert, dbConfigured, DbInputError } from "../lib/db.js";
 import { kstNow } from "../lib/time.js";
-import { tocByBook, advanceProgress, lastAttendedProgress } from "../lib/progress.js";
+import { tocByBook, advanceProgress, lastAttendedProgress, syncAutoTasksSafe } from "../lib/progress.js";
 
 export default async function handler(req, res) {
   // Vercel Cron 외 호출 차단(선택): CRON_SECRET 설정 시 검사
@@ -39,6 +39,9 @@ export default async function handler(req, res) {
       });
     }
     if (toCreate.length) await insert("daily_records", toCreate);
+    // 그날 진도에 적어둔 과제도 같이 깝니다 (선생님앱·학생앱에 바로 보이게).
+    const byId = Object.fromEntries(students.map((s) => [s.id, s]));
+    for (const r of toCreate) await syncAutoTasksSafe(byId[r.student_id], r.date, r.progress, toc);
 
     return res.status(200).json({ date: now.date, created: toCreate.length });
   } catch (e) {

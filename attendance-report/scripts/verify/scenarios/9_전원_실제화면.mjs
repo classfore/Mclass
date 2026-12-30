@@ -23,12 +23,6 @@ const bodyTxt=await pg.textContent("body");
 for (const st of ["하원","결석","미등원"]) ck(`현황판에 「${st}」 가 보인다`, bodyTxt.includes(st), null);
 await pg.screenshot({path:OUT+"/F1_현황판.png", animations:"disabled"});
 
-// ── 데일리 리포트: 결석 학생과 등원 학생이 같이 보이나
-await pg.goto(B+"/daily.html",{waitUntil:"networkidle"}); await pg.waitForTimeout(2500);
-const d=await pg.textContent("body");
-ck("데일리에 열두 명이 다 보인다", stu.students.every(s=>d.includes(s.name)), stu.students.filter(s=>!d.includes(s.name)).map(s=>s.name));
-await pg.screenshot({path:OUT+"/F2_데일리.png", animations:"disabled"});
-
 // ── 선생님앱: 두 선생님 각각
 for (const t of ["이선생","박선생"]) {
   await pg.goto(B+"/teacher.html",{waitUntil:"networkidle"}); await pg.waitForTimeout(1200);

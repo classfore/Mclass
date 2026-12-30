@@ -10,19 +10,16 @@ const ck = (l, c, d) => { console.log(`${c ? "  ok " : "FAIL "} ${l}${c ? "" : "
 
 // 각 화면: 경로, 로딩 끝났다고 볼 조건, 비어 있으면 안 되는 곳
 const PAGES = [
-  { p: "/", wait: ".card", must: "a[href='/daily.html']" },
+  { p: "/", wait: ".card", must: "a[href='/board.html']" },
   { p: "/board.html", wait: "body", must: null },
-  { p: "/daily.html", wait: "body", must: null },
   { p: "/students.html", wait: "body", must: null },
   { p: "/student_card.html", wait: "body", must: null },
   { p: "/books.html", wait: "body", must: null },
   { p: "/kiosk.html", wait: "body", must: null },
-  { p: "/report.html", wait: "body", must: null },
   { p: "/teacher.html", wait: "body", must: null },
   { p: "/student.html", wait: "body", must: null },
   { p: "/import.html", wait: "body", must: null },
   { p: "/handout.html", wait: "body", must: "#pq" },   // 프롬프트 찾기 상자
-  { p: "/parent.html", wait: "body", must: null },
 ];
 
 for (const page of PAGES) {
@@ -51,59 +48,6 @@ for (const page of PAGES) {
 const pg = await b.newPage({ viewport: { width: 1280, height: 900 } });
 const errs = [];
 pg.on("pageerror", (e) => errs.push("JS: " + e.message));
-
-// 데일리 리포트: 학생이 보이고 진도 칸이 채워져 있나
-await pg.goto(B + "/daily.html", { waitUntil: "networkidle" });
-await pg.waitForTimeout(1200);
-const cards = await pg.locator(".card").count();
-ck("daily.html 학생 카드가 보임", cards >= 1, { cards });
-const selects = await pg.locator("select[data-sub]").count();
-ck("★ daily.html 진도 드롭다운(목차 연결됨)", selects >= 1, { selects });
-const firstVal = selects ? await pg.locator("select[data-sub]").first().inputValue() : "";
-ck("★ 진도가 비어 있지 않음(자동으로 채워짐)", !!firstVal, { firstVal });
-// 지난 수업 3회 요약 — 진도·단어테스트 흐름이 보여야 함
-{
-  const rec = await pg.locator(".hist").first().innerText().catch(() => "");
-  ck("★ 최근 수업 표가 보임", /최근 수업/.test(rec), rec.slice(0, 140));
-  ck("★ 단어 TEST 칸이 있음", /단어 TEST/.test(rec), rec.slice(0, 140));
-  ck("날짜가 MM/DD 로 나옴 (ISO 가 새지 않음)", !/T\d\d:/.test(rec), rec.slice(0, 140));
-  ck("요일이 같이 나옴", /\d\d\/\d\d\s*[일월화수목금토]/.test(rec), rec.slice(0, 140));
-  // 빈 칸은 '-' 로 채웁니다(student_card.html). 샘플에 값이 다 차 있으면 '-' 가
-  // 아예 안 나오므로, 여기서는 **null·undefined 가 화면에 새지 않는지**를 봅니다.
-  ck("빈 칸에 null/undefined 가 새지 않음", !/\b(null|undefined)\b/.test(rec), rec.slice(0, 140));
-  // 「더 보기」 를 누르면 줄이 늘어나야 한다
-  const before = await pg.locator(".hist tbody tr").count();
-  const more = pg.locator(".hist .more").first();
-  if (await more.count()) {
-    await more.click(); await pg.waitForTimeout(600);
-    const after = await pg.locator(".hist tbody tr").count();
-    ck("★ 「더 보기」로 줄이 늘어남", after > before, { before, after });
-  }
-  const prev = await pg.locator(".prev").first().innerText().catch(() => "");
-  ck("과목 줄에 지난 진도가 보임", /지난|직전/.test(prev), prev.slice(0, 100));
-}
-
-// 📨 카톡 미리보기 — 원장님이 매일 쓰는 화면인데 검사에서 빠져 있었습니다.
-//    여기서 과목별 교재·진도가 보여야 "보내기 전에" 빈칸을 잡을 수 있습니다.
-{
-  const btn = pg.locator("button", { hasText: "리포트 카톡" }).first();
-  if (await btn.count()) {
-    await btn.click();
-    await pg.waitForTimeout(1200);
-    const open = await pg.locator("#overlay.on").count();
-    ck("★ 카톡 미리보기가 열림", open === 1, { open });
-    const txt = open ? await pg.locator("#sendList").innerText() : "";
-    ck("★ 미리보기에 과목별 교재·진도가 보임", /카톡에 들어갈 과목/.test(txt), txt.slice(0, 160));
-    ck("★ 교재명이 '-' 가 아님", /그래머|리딩|보카/.test(txt), txt.slice(0, 160));
-    // 변수 이름 조각이 화면으로 새지 않아야 한다.
-    // 실제로 `#{문법유닛}` 을 추가했더니 파서가 `문법유닛}` 을 과목으로 잡아
-    // 「문법유닛} - -」 가 미리보기에 그대로 찍혔습니다 (문구 존재만 보던 검사는 통과했음).
-    ck("★ 변수 이름 조각(`}`)이 새지 않음", !/[가-힣]\}/.test(txt), (txt.match(/.{0,30}[가-힣]\}.{0,20}/) || [""])[0]);
-    ck("진도에 유닛 제목까지 보임", /CH\d|Unit \d|Day \d/.test(txt) && /\d\s*[가-힣]/.test(txt), txt.slice(0, 200));
-  } else {
-    ck("★ 카톡 미리보기 버튼 있음", false, "버튼을 찾지 못함");
-  }
-}
 
 // ★ 붙여넣기 일괄등록 → 그 학생이 학생앱에 로그인되나
 //   예전에는 일괄등록 파서가 student_code(학생ID) 를 아예 읽지 않아서,
@@ -227,41 +171,11 @@ ck("★ 진도가 비어 있지 않음(자동으로 채워짐)", !!firstVal, { f
   await ctx.close();
 }
 
-// ★ 🔁 재시 안내 — 불통과를 저장하면 버튼이 나타나고, 미리보기에 그 학생이 보여야 한다
-//   (예전에는 재시를 보낼 자리가 없어서, 미통과한 아이가 같은 유닛에 그냥 멈춰 있었습니다)
+// ★ 📋 학생 카드 — 한 학생의 지난 진도가 쭉 보여야 한다
 {
-  await pg.goto(B + "/daily.html", { waitUntil: "networkidle" });
-  await pg.waitForTimeout(1200);
-  const seg = pg.locator('.seg[data-field="voca_test"] button:has-text("불통과")').first();
-  if (await seg.count()) {
-    await seg.click();
-    await pg.waitForTimeout(1600);           // 자동 저장(700ms 디바운스) 기다림
-    await pg.reload({ waitUntil: "networkidle" });
-    await pg.waitForTimeout(1400);
-    const btn = pg.locator("#retest");
-    ck("★ 「🔁 재시 안내」 버튼이 나타남", await btn.isVisible(), await btn.textContent().catch(() => null));
-    ck("버튼에 대상 인원수가 적힘", /\(\d+\)/.test((await btn.textContent()) || ""), await btn.textContent().catch(() => null));
-    ck("카드에 「재시 안내 대기」 표시", (await pg.locator("body").innerText()).includes("재시 안내 대기"), null);
-    await btn.click();
-    await pg.waitForTimeout(1400);
-    ck("★ 재시 미리보기가 열림", (await pg.locator("#rOverlay.on").count()) === 1, null);
-    const rt = await pg.locator("#rList").innerText().catch(() => "");
-    ck("미리보기에 단어교재·점수가 보임", /단어\s|점수/.test(rt), rt.slice(0, 160));
-    await pg.locator("#rCancel").click();
-    await pg.waitForTimeout(300);
-  } else {
-    ck("★ 단어테스트 불통과 버튼 있음", false, "버튼을 찾지 못함");
-  }
-}
-
-// ★ 📋 학생 카드 — 데일리 리포트에서 학생 이름을 누르면 지난 진도가 쭉 보여야 한다
-{
-  await pg.goto(B + "/daily.html", { waitUntil: "networkidle" });
-  await pg.waitForTimeout(1200);
-  const link = pg.locator("a.nm").first();
-  ck("★ daily.html 학생 이름이 학생 카드 링크", await link.count() > 0, null);
-  const href = (await link.getAttribute("href")) || "";
-  ck("링크에 student_id 가 붙음", /student_card\.html\?student_id=.+/.test(href), href);
+  const 목록 = await (await fetch(`${B}/api/attendance?action=students`)).json();
+  const 학생 = (목록.students || []).find((x) => x.name === "김민준") || 목록.students[0];
+  const href = "/student_card.html?student_id=" + encodeURIComponent(학생.id);
 
   await pg.goto(B + href, { waitUntil: "networkidle" });
   await pg.waitForTimeout(1600);
@@ -321,9 +235,9 @@ ck("books.html 교재 목록 보임", (await pg.locator("body").innerText()).inc
 //   ★ 여기에 화면을 빠뜨리면 그 화면만 홈 버튼 없이 나갑니다. 실제로 선생님앱이
 //     목록에 없어서 「홈으로 가는 버튼이 없다」는 말을 들었습니다.
 //     원장님이 쓰는 화면은 **전부** 넣으세요.
-//     (student.html·parent.html 은 학생·학부모 화면이라 홈으로 보내지 않습니다)
-for (const path of ["/board.html", "/daily.html", "/students.html", "/books.html",
-                    "/report.html", "/teacher.html", "/student_card.html",
+//     (student.html 은 학생 화면이라 홈으로 보내지 않습니다)
+for (const path of ["/board.html", "/students.html", "/books.html",
+                    "/teacher.html", "/student_card.html",
                     "/kiosk.html", "/import.html"]) {
   await pg.goto(B + path, { waitUntil: "networkidle" });
   const home = pg.locator('a[href="/"]').first();
@@ -410,17 +324,6 @@ ck(`학생앱 과제 보임 (${오늘학생?.name || "?"})`, (await pg.locator("
     await page.waitForTimeout(2000);
     ck(`${name} 잠시 뒤 다시 숨는다`, !(await page.locator("#toast").isVisible()), null);
   }
-
-// 학부모·선생님 화면에서 **같은 말로 다른 숫자**를 보여주던 자리.
-//   도넛은 결석까지 포함한 「총 수업일」(22), 아래 타일은 나온 날(20) 인데
-//   둘 다 「수업일」이라고 적혀 있어서 학부모가 보기에 엇갈렸습니다.
-for (const [path, 이름] of [["/parent.html", "학부모 화면"], ["/report.html", "월말평가서 화면"]]) {
-  const src = await (await fetch(B + path)).text();
-  ck(`${이름}: 결석 포함 숫자는 「총 수업일」로 적는다`, src.includes("총 수업일"), null);
-  // 「'수업일'」 처럼 라벨로 홀로 쓰인 자리가 남아 있으면 또 엇갈립니다.
-  const 홀로 = src.match(/['"]수업일['"]/g) || [];
-  ck(`${이름}: 그냥 「수업일」이라고만 적힌 라벨이 없다`, 홀로.length === 0, 홀로);
-}
 
 ck("조작 중 JS 오류 없음", errs.length === 0, errs.slice(0, 3));
 await b.close();

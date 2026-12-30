@@ -5,7 +5,7 @@
 //   · 지난 진도가 없으면(첫날)   → 목차 1번
 //   · 목차에 없거나 목차가 없으면 → 지난 값 유지(캐리포워드, 커스텀 진도 존중)
 
-import { select } from "./db.js";
+import { select, insert, remove } from "./db.js";
 
 // 유닛을 {code,title} 로 정규화 (예전 문자열 데이터도 흡수).
 export function normUnit(u) {
@@ -193,4 +193,23 @@ export function advanceProgress(lastProgress, books, toc) {
     }
   }
   return out;
+}
+
+// 그날 진도에 맞는 **자동 과제**를 다시 깝니다.
+//   · auto=true (진도에서 나온 것) 만 지우고 새로 만듭니다.
+//   · 선생님이 손으로 낸 과제(auto=false)는 **절대 건드리지 않습니다.**
+//   · 유닛에 과제를 안 적어둔 교재는 아무것도 안 생깁니다 (기존 설치와 동일).
+export async function syncAutoTasks(student, date, progress, toc) {
+  const rows = tasksForProgress({
+    progress, books: student.books, toc, student_id: student.id, date,
+  });
+  await remove("tasks", `student_id=eq.${student.id}&date=eq.${date}&auto=is.true`);
+  if (rows.length) await insert("tasks", rows);
+  return rows.length;
+}
+
+// 과제를 못 깔아도 출결·행 생성은 멈추지 않게 하는 버전 (키오스크·새벽 자동 실행용).
+export async function syncAutoTasksSafe(student, date, progress, toc) {
+  try { return await syncAutoTasks(student, date, progress, toc); }
+  catch (e) { console.error("자동 과제 생성 실패:", e.message || e); return 0; }
 }
