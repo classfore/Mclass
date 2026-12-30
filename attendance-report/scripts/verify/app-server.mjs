@@ -76,6 +76,8 @@ export function start(port = 4330) {
       const f = path.join(APP, u.pathname === "/" ? "index.html" : u.pathname.slice(1));
       if (!f.startsWith(APP) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end("404"); }
       res.setHeader("content-type", MIME[path.extname(f)] || "application/octet-stream");
+      // 이 검수는 서버(PostgreSQL) 방식을 봅니다 — config.js 의 저장 방식을 그쪽으로 돌려서 내려줍니다.
+      if (u.pathname === "/config.js") return res.end(fs.readFileSync(f, "utf8").replace('storage: "browser"', 'storage: "supabase"'));
       res.end(fs.readFileSync(f));
     });
     srv.listen(port, () => ok(srv));

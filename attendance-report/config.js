@@ -4,6 +4,10 @@
 window.APP_CONFIG = {
   academy: "Mclass",   // 화면·리포트 제목에 표시될 학원 이름
   brand: "#1f7a70",       // 대표 색 (기본 teal)
+  // 학생·출결을 어디에 저장할까
+  //   "browser"  = 이 컴퓨터의 이 브라우저 (Supabase 필요 없음 · 다른 기기에서는 안 보임)
+  //   "supabase" = 인터넷 데이터베이스 (여러 기기 공유 · Vercel 환경변수 필요)
+  storage: "browser",
 };
 
 // 참고: Vercel 환경변수 ACADEMY_NAME / BRAND_COLOR 를 넣으면 위 두 값보다 **그게 이깁니다.**

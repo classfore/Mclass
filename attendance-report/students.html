@@ -48,6 +48,7 @@
   .bookwarn.on { display:block; }
 </style>
 <script src="/config.js"></script>
+<script src="/local/boot.js"></script>
 </head>
 <body>
 <header>
@@ -58,6 +59,15 @@
   <div class="bar">
     <button id="add">+ 학생 추가</button>
     <button class="ghost" id="bulkBtn">붙여넣기 일괄등록</button>
+    <span id="backupBar" style="display:none">
+      <button class="ghost" id="backupSave">💾 백업 저장</button>
+      <button class="ghost" id="backupLoad">📂 백업 불러오기</button>
+      <input type="file" id="backupFile" accept=".json,application/json" style="display:none">
+    </span>
+  </div>
+  <div id="localNote" class="muted" style="display:none;margin:0 0 12px;line-height:1.7">
+    📌 여기 적은 내용은 <b>이 컴퓨터의 이 브라우저에만</b> 저장됩니다. 다른 기기에서는 보이지 않고,
+    인터넷 사용 기록(사이트 데이터)을 지우면 <b>함께 지워집니다</b> — 가끔 <b>백업 저장</b>을 눌러 파일로 보관하세요.
   </div>
   <div id="msg" class="err"></div>
   <!-- 출결PIN 중복 알림 — 키오스크가 PIN 만으로 학생을 찾기 때문에 겹치면 등원이 안 됩니다 -->
@@ -268,7 +278,9 @@ async function load(){
   const body = $("#rows"); body.innerHTML="";
   // ★ 학생이 하나도 없으면 — 요일·재원 문제가 아니라 **앱이 보는 DB 가 비어 있는** 것입니다.
   //   제일 많은 원인은 「Supabase 에는 들어가 있는데 다른 프로젝트를 보고 있다」 입니다.
-  if (!(d.students || []).length) {
+  if (!(d.students || []).length && window.LOCAL_STORE) {
+    $("#msg").textContent = "아직 등록한 학생이 없습니다. 「+ 학생 추가」를 눌러 적어주세요.";
+  } else if (!(d.students || []).length) {
     $("#msg").innerHTML = '🔴 <b>학생이 한 명도 없습니다.</b> 앱이 보고 있는 데이터베이스가 비어 있어요.<br>'
       + '· Supabase <b>SQL Editor</b> 에서 <code>sql/setup.sql</code> 을 <b>끝까지</b> Run 했나요? (표 6개 + 샘플 학생 12명)<br>'
       + '· Vercel 의 <b>SUPABASE_URL</b> 이 <b>그 프로젝트</b> 주소인가요? '
@@ -446,6 +458,30 @@ $("#bulkSave").onclick = async () => {
     alert(`${d.count}명 등록됐어요.`); load();
   }catch(e){ alert(e.message); }
 };
+
+// ── 백업 (브라우저 저장 방식일 때만 보입니다) ──
+if (window.LOCAL_STORE) {
+  $("#backupBar").style.display = ""; $("#localNote").style.display = "";
+  $("#backupSave").onclick = async () => {
+    try{
+      const data = await LocalStore.exportAll();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:"application/json" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `Mclass_backup_${new Date(Date.now()+9*3600*1000).toISOString().slice(0,10)}.json`; a.style.display = "none";
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+    }catch(e){ alert(e.message); }
+  };
+  $("#backupLoad").onclick = () => $("#backupFile").click();
+  $("#backupFile").onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if(!f) return;
+    let data;
+    try{ data = JSON.parse(await f.text()); }catch(_){ return alert("Mclass 백업 파일이 아니에요."); }
+    if(!confirm("지금 이 브라우저에 있는 학생·교재·출결·과제를 모두 지우고 백업 파일 내용으로 바꿉니다.\n\n계속할까요?")) return;
+    try{ alert(`학생 ${await LocalStore.importAll(data)}명을 불러왔어요.`); load(); }catch(err){ alert(err.message); }
+  };
+}
 load();
 </script>
 </body>

@@ -24,6 +24,8 @@ const KEY = (process.env.SUPABASE_SERVICE_KEY || "").trim();
 // 주소 꼴인가 — https://무엇.supabase.co 같은 모양이어야 합니다.
 const 주소꼴 = /^https?:\/\/[^/\s]+/i.test(URL);
 
+export const STORE = "supabase";   // local/db.js 는 "browser"
+
 export function dbConfigured() {
   return Boolean(URL && KEY);
 }
