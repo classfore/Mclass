@@ -86,7 +86,6 @@
       <div class="stats" id="stats"></div>
       <div id="board"></div>
       <div class="links" style="margin-top:12px">
-        <a id="toDaily" href="/daily.html">📝 데일리 리포트 작성 →</a>
         <a href="/board.html">🖥 전체 현황판 →</a>
       </div>
     </div>
@@ -178,8 +177,6 @@
   }
 
   async function load() {
-    $('toDaily').href = '/daily.html?date=' + encodeURIComponent(date())
-      + (teacher() ? '&teacher=' + encodeURIComponent(teacher()) : '');
     try {
       var b = await get('action=board&' + q());
       state.board = b.students;
