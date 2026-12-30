@@ -32,7 +32,7 @@
 <body>
 <header>
   <h1><span data-academy></span> ⤵️ 노션 불러오기</h1>
-  <nav><a href="/" title="홈으로">🏠 홈</a><a href="/board.html">현황판</a><a href="/students.html">학생관리</a><a href="/student_card.html">학생 카드</a><a href="/books.html">교재</a></nav>
+  <nav><a href="/" title="홈으로">🏠 홈</a><a href="/board.html">현황판</a><a href="/daily.html">데일리 리포트</a><a href="/students.html">학생관리</a><a href="/student_card.html">학생 카드</a><a href="/books.html">교재</a><a href="/report.html">월말평가서</a></nav>
 </header>
 <main>
   <div class="card">
@@ -108,7 +108,7 @@ $("#runBtn").onclick = async () => {
     $("#log").textContent =
       `✅ 완료\n· 교재 ${d.textbooks}건\n· 학생 ${d.students}건\n· 데일리리포트 ${d.daily}건\n· 월말평가서 ${d.reports||0}건\n· 월말참고사항 ${d.comments||0}건` +
       (d.warnings && d.warnings.length ? `\n\n⚠️ ${d.warnings.join("\n")}` : "") +
-      `\n\n이제 /students.html(학생관리)·/student_card.html(학생 카드) 에서 확인하세요.`;
+      `\n\n이제 /report.html(월말평가서)·/daily.html 에서 확인하세요.`;
   } catch(e){ $("#log").textContent = "오류: " + e.message; }
   finally { btn.disabled = false; btn.textContent = "노션에서 불러오기"; }
 };

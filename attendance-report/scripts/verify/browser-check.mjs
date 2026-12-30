@@ -10,7 +10,7 @@ const ck = (l, c, d) => { console.log(`${c ? "  ok " : "FAIL "} ${l}${c ? "" : "
 
 // 각 화면: 경로, 로딩 끝났다고 볼 조건, 비어 있으면 안 되는 곳
 const PAGES = [
-  { p: "/", wait: ".card", must: "a[href='/board.html']" },
+  { p: "/", wait: ".card", must: "a[href='/daily.html']" },
   { p: "/board.html", wait: "body", must: null },
   { p: "/daily.html", wait: "body", must: null },
   { p: "/students.html", wait: "body", must: null },
